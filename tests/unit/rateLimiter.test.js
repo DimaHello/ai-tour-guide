@@ -26,12 +26,14 @@ test('RateLimiter retries 429 with exponential backoff and succeeds', async () =
       }
       return 'ok';
     },
-    { maxRetries: 3, baseDelayMs: 100 }
+    { maxRetries: 3, baseDelayMs: 1000 }
   );
   assert.equal(result, 'ok');
   assert.equal(calls, 3);
   assert.equal(sleeps.length, 2);
-  assert.ok(sleeps[1] >= sleeps[0]);
+  assert.ok(sleeps[0] >= 1000 && sleeps[0] <= 1250);
+  assert.ok(sleeps[1] >= 2000 && sleeps[1] <= 2250);
+  assert.ok(sleeps[1] > sleeps[0]);
 });
 
 test('RateLimiter throws RateLimitError when window exhausted and wait exceeds maxWaitMs', async () => {
