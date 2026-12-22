@@ -1,5 +1,77 @@
 export const MOSCOW_PRESETS = [
   {
+    id: 'christ-saviour',
+    lat: 55.7446,
+    lon: 37.6055,
+    image: '/presets/christ-saviour.jpg',
+    name: {
+      ru: 'Храм Христа Спасителя',
+      en: 'Cathedral of Christ the Saviour',
+    },
+    shortName: {
+      ru: 'ХХС',
+      en: 'Christ Saviour',
+    },
+    description: {
+      ru: 'Главный кафедральный собор на Волхонке с панорамной смотровой площадкой',
+      en: 'Iconic golden-domed cathedral overlooking the Moskva River',
+    },
+  },
+  {
+    id: 'patriarch-bridge',
+    lat: 55.7432,
+    lon: 37.6083,
+    image: '/presets/patriarch-bridge.jpg',
+    name: {
+      ru: 'Патриарший мост',
+      en: 'Patriarshy Bridge',
+    },
+    shortName: {
+      ru: 'Патриарший мост',
+      en: 'Patriarshy Bridge',
+    },
+    description: {
+      ru: 'Пешеходный мост от ХХС к Берсеневской набережной с лучшим видом на Кремль',
+      en: 'Pedestrian bridge linking the cathedral to the Kremlin panorama',
+    },
+  },
+  {
+    id: 'red-october',
+    lat: 55.7408,
+    lon: 37.6095,
+    image: '/presets/red-october.jpg',
+    name: {
+      ru: 'Красный Октябрь',
+      en: 'Red October',
+    },
+    shortName: {
+      ru: 'Кр. Октябрь',
+      en: 'Red October',
+    },
+    description: {
+      ru: 'Краснокирпичная шоколадная фабрика Эйнема и арт-кластер на Стрелке',
+      en: 'Historic red-brick chocolate factory turned creative cluster',
+    },
+  },
+  {
+    id: 'peter-great',
+    lat: 55.7386,
+    lon: 37.6082,
+    image: '/presets/peter-great.jpg',
+    name: {
+      ru: 'Памятник Петру I',
+      en: 'Peter the Great Statue',
+    },
+    shortName: {
+      ru: 'Пётр I',
+      en: 'Peter I',
+    },
+    description: {
+      ru: '98-метровый монумент Зураба Церетели на искусственном острове у Стрелки',
+      en: '98-meter monument by Zurab Tsereteli at the river fork',
+    },
+  },
+  {
     id: 'kremlin',
     lat: 55.7539,
     lon: 37.6208,
