@@ -1,0 +1,24 @@
+{
+  "name": "ai-tour-guide-pwa",
+  "version": "0.1.0",
+  "description": "Mobile-first AI Tour Guide PWA with Gemini Live API, Scan + GPS-RAG + TTS, geo-caching, and unit-economics tracker.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test tests/unit/*.test.js",
+    "test:integration": "node --test tests/integration/*.test.js",
+    "check": "node --check src/server.js src/config.js src/db/database.js src/services/geo.js src/services/pricing.js src/services/rateLimiter.js src/services/geoRag.js src/services/geminiScan.js src/services/geminiLiveProxy.js public/app.js"
+  },
+  "dependencies": {
+    "@google/genai": "^3.8.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "pg": "^8.13.3",
+    "ws": "^8.18.0"
+  }
+}

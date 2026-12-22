@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AI Гид" />
+  <title>AI Tour Guide — Карманный гид</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Floating Bar -->
+    <header class="topbar">
+      <div class="mode-switch" role="tablist" aria-label="Mode">
+        <button id="modeScanBtn" class="mode-pill active" data-mode="scan" type="button">Scan</button>
+        <button id="modeLiveBtn" class="mode-pill" data-mode="live" type="button">Live</button>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="testModeToggle" class="chip-btn active" type="button" data-i18n="testModeShort">Москва</button>
+        <button id="langToggle" class="chip-btn lang-btn" type="button">RU</button>
+      </div>
+    </header>
+
+    <!-- Main View: Guide Tab -->
+    <main id="tabGuide" class="tab-panel active">
+      <section class="viewfinder" id="viewfinder">
+        <video id="cameraVideo" playsinline autoplay muted></video>
+        <img id="presetPreview" alt="Landmark preview" />
+        <canvas id="captureCanvas" hidden></canvas>
+        <canvas id="diffCanvas" width="32" height="24" hidden></canvas>
+
+        <div class="viewfinder-scrim"></div>
+
+        <!-- Status Badges over Camera -->
+        <div class="hud-top-badges">
+          <span id="statusBadge" class="badge badge-idle">
+            <span class="dot"></span>
+            <span id="statusText">Готов</span>
+          </span>
+          <span id="gpsBadge" class="badge badge-ghost">55.7539, 37.6208</span>
+        </div>
+
+        <!-- Rate-limit / Error Toast -->
+        <div id="alertBanner" class="alert-banner" hidden></div>
+
+        <!-- Moscow Test Mode Strip -->
+        <div id="testStrip" class="test-strip">
+          <div class="preset-row" id="presetRow"></div>
+          <div class="test-tools-row">
+            <button id="customPhotoBtn" class="mini-btn" type="button" data-i18n="uploadPhoto">Своё фото + точка</button>
+            <button id="toggleMapBtn" class="mini-btn" type="button" data-i18n="coordsBtn">Координаты</button>
+            <button id="previewRagBtn" class="mini-btn" type="button">Wiki/OSM</button>
+            <input id="photoFileInput" type="file" accept="image/*" hidden />
+          </div>
+          <div id="coordsDrawer" class="coords-drawer" hidden>
+            <div class="coord-inputs">
+              <label>Lat <input id="customLat" type="number" step="0.0001" value="55.7539" /></label>
+              <label>Lon <input id="customLon" type="number" step="0.0001" value="37.6208" /></label>
+              <button id="applyCoordsBtn" class="mini-btn accent" type="button" data-i18n="apply">ОК</button>
+            </div>
+            <div id="miniMap" class="mini-map" title="Москва — кликни точку">
+              <span class="mini-map-label">Москва · кликни точку</span>
+              <span id="miniMapPin" class="mini-map-pin"></span>
+            </div>
+          </div>
+          <div id="ragPreviewBox" class="rag-preview" hidden></div>
+        </div>
+
+        <!-- Live Transcript Overlay (Mode A) -->
+        <div id="liveOverlay" class="live-overlay" hidden>
+          <div class="live-metrics">
+            <span id="liveTimer">00:00</span>
+            <span id="liveFrames">0 кадров</span>
+            <span id="liveCost">$0.0000</span>
+            <span class="live-throttle-tag" id="liveThrottleTag">1 кадр / 4.5с</span>
+          </div>
+          <div id="liveTranscript" class="live-transcript"></div>
+        </div>
+
+        <!-- Scan Story Sheet (Mode B) -->
+        <article id="storyCard" class="story-card" hidden>
+          <div class="story-header">
+            <div class="story-title-wrap">
+              <h2 id="storyTitle">—</h2>
+              <div class="story-meta">
+                <span id="storySource" class="meta-pill source">Vision</span>
+                <span id="storyCost" class="meta-pill cost">$0.0000</span>
+                <span id="storyLatency" class="meta-pill latency">0 ms</span>
+              </div>
+            </div>
+            <button id="playAudioBtn" class="icon-circle" type="button" title="Play / Stop">🔊</button>
+          </div>
+          <p id="storyText" class="story-text"></p>
+          <p id="storyFact" class="story-fact" hidden></p>
+          <div id="ttsNote" class="tts-note" hidden></div>
+          <div id="questionChips" class="question-chips"></div>
+          <form id="followupForm" class="followup-form">
+            <input id="followupInput" type="text" data-i18n-placeholder="followupPlaceholder" placeholder="Уточнить про это место..." autocomplete="off" />
+            <button id="voiceAskBtn" class="mini-icon-btn" type="button" title="Voice">🎤</button>
+            <button class="mini-icon-btn send" type="submit" title="Send">↑</button>
+          </form>
+        </article>
+      </section>
+
+      <!-- Thumb-zone Bottom Controls -->
+      <section class="controls-dock">
+        <!-- Scan Mode Controls -->
+        <div id="scanControls" class="controls-group">
+          <div class="scan-options-row">
+            <div class="style-pills">
+              <button class="style-pill active" data-style="intrigue" type="button" data-i18n="styleIntrigue">С интригой</button>
+              <button class="style-pill" data-style="historian" type="button" data-i18n="styleHistorian">Историк</button>
+            </div>
+            <select id="ttsSelect" class="tts-select" aria-label="TTS">
+              <option value="gemini">Gemini TTS</option>
+              <option value="browser">Browser TTS</option>
+              <option value="openai" id="openaiOption" disabled>OpenAI TTS</option>
+            </select>
+          </div>
+
+          <div class="auto-row">
+            <label class="switch-label">
+              <input id="autoScanToggle" type="checkbox" />
+              <span data-i18n="autoGuide">Авто-гид</span>
+            </label>
+            <label class="interval-label">
+              <span id="autoIntervalVal">8</span>s
+              <input id="autoIntervalSlider" type="range" min="6" max="10" step="1" value="8" />
+            </label>
+          </div>
+
+          <button id="scanBtn" class="primary-cta" type="button">
+            <span class="cta-icon">◎</span>
+            <span data-i18n="whatIsThis">Что передо мной?</span>
+          </button>
+        </div>
+
+        <!-- Live Mode Controls -->
+        <div id="liveControls" class="controls-group" hidden>
+          <div class="live-secondary-row">
+            <button id="liveLookBtn" class="sec-btn" type="button" disabled data-i18n="lookHere">Посмотри сюда</button>
+            <button id="liveInterruptBtn" class="sec-btn" type="button" disabled data-i18n="interrupt">Перебить</button>
+            <button id="liveMuteBtn" class="sec-btn" type="button" disabled>🎙</button>
+          </div>
+          <form id="liveTextForm" class="live-text-form">
+            <input id="liveTextInput" type="text" data-i18n-placeholder="liveTextPlaceholder" placeholder="Спросить текстом в Live..." autocomplete="off" />
+            <button id="liveTextSend" class="mini-icon-btn send" type="submit" disabled>↑</button>
+          </form>
+          <button id="liveToggleBtn" class="primary-cta live-cta" type="button">
+            <span class="cta-icon">◉</span>
+            <span id="liveToggleText" data-i18n="startLive">Начать Live-гид</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Main View: Economics Tab -->
+    <main id="tabEconomics" class="tab-panel econ-panel">
+      <div class="econ-header">
+        <h1 data-i18n="econTitle">Экономика и логи</h1>
+        <button id="refreshEconBtn" class="chip-btn" type="button" data-i18n="refresh">Обновить</button>
+      </div>
+
+      <!-- KPI Summary -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label" data-i18n="kpiToday">Сегодня потрачено</span>
+          <strong id="kpiTodayUsd">$0.0000</strong>
+          <small id="kpiTodayRub">0.00 ₽</small>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label" data-i18n="kpiLiveMin">1 мин Live (сред.)</span>
+          <strong id="kpiLiveMin">$0.0000</strong>
+          <small id="kpiLiveCount">0 сессий</small>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label" data-i18n="kpiScanAvg">1 скан (сред.)</span>
+          <strong id="kpiScanAvg">$0.0000</strong>
+          <small id="kpiScanCount">0 сканов</small>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label" data-i18n="kpiCacheHit">Гео-кэш Hit</span>
+          <strong id="kpiCachePct">0%</strong>
+          <small id="kpiDbDriver">SQLite</small>
+        </div>
+      </section>
+
+      <!-- Interactive Calculator -->
+      <section class="card-section">
+        <h2 data-i18n="calcTitle">Калькулятор юнит-экономики</h2>
+
+        <div class="pass-tier-row">
+          <button class="tier-btn" data-price="6.99" data-fair="60" type="button">Day $6.99</button>
+          <button class="tier-btn active" data-price="14.99" data-fair="180" type="button">Trip $14.99</button>
+          <button class="tier-btn" data-price="39.99" data-fair="900" type="button">Year $39.99</button>
+        </div>
+
+        <div class="fee-row">
+          <button class="fee-btn active" data-fee="15" type="button">App Store 15%</button>
+          <button class="fee-btn" data-fee="3" type="button">Web-to-App 3%</button>
+        </div>
+
+        <div class="sliders-grid">
+          <label class="slider-item">
+            <span><span data-i18n="slDuration">Прогулка</span>: <b id="valDuration">60</b> мин</span>
+            <input id="slDuration" type="range" min="15" max="180" step="5" value="60" />
+          </label>
+          <label class="slider-item">
+            <span><span data-i18n="slFrame">Интервал кадра Live</span>: <b id="valFrame">4.5</b> с</span>
+            <input id="slFrame" type="range" min="1" max="10" step="0.5" value="4.5" />
+          </label>
+          <label class="slider-item">
+            <span><span data-i18n="slScans">Сканов / час</span>: <b id="valScans">28</b></span>
+            <input id="slScans" type="range" min="10" max="60" step="2" value="28" />
+          </label>
+          <label class="slider-item">
+            <span><span data-i18n="slCache">Гео-кэш</span>: <b id="valCache">35</b>%</span>
+            <input id="slCache" type="range" min="0" max="85" step="5" value="35" />
+          </label>
+          <label class="slider-item">
+            <span><span data-i18n="slUtil">Утилизация пакета</span>: <b id="valUtil">33</b>%</span>
+            <input id="slUtil" type="range" min="10" max="100" step="1" value="33" />
+          </label>
+          <label class="slider-item">
+            <span>USD / RUB: <b id="valFx">95</b></span>
+            <input id="slFx" type="range" min="70" max="130" step="1" value="95" />
+          </label>
+        </div>
+
+        <details class="tariff-details">
+          <summary data-i18n="editTariffs">Тарифы API (декабрь 2026)</summary>
+          <div class="tariff-inputs">
+            <label>Live Audio In $/мин <input id="tLiveAudioIn" type="number" step="0.001" value="0.005" /></label>
+            <label>Live Audio Out $/мин <input id="tLiveAudioOut" type="number" step="0.001" value="0.018" /></label>
+            <label>Live Video 1FPS $/мин <input id="tLiveVideo" type="number" step="0.001" value="0.002" /></label>
+            <label>Scan VLM $/скан <input id="tScanVlm" type="number" step="0.0002" value="0.0012" /></label>
+            <label>Gemini TTS $/мин <input id="tGeminiTts" type="number" step="0.001" value="0.006" /></label>
+            <label>OpenAI TTS $/мин <input id="tOpenAiTts" type="number" step="0.001" value="0.015" /></label>
+          </div>
+        </details>
+
+        <div class="table-wrap">
+          <table class="econ-table">
+            <thead>
+              <tr>
+                <th data-i18n="colArch">Архитектура</th>
+                <th>$/ч</th>
+                <th data-i18n="colUser">$/юзер</th>
+                <th data-i18n="colProfit">Прибыль</th>
+                <th data-i18n="colMargin">Маржа</th>
+              </tr>
+            </thead>
+            <tbody id="econTableBody"></tbody>
+          </table>
+        </div>
+        <p class="econ-footnote" id="econFootnote">Справочно: ElevenLabs Flash v2.5 ~$1.80–$3.50/ч · Browser TTS $0.00/ч</p>
+      </section>
+
+      <!-- Live DB Logs -->
+      <section class="card-section">
+        <div class="logs-head">
+          <h2 data-i18n="logsTitle">Журнал запросов (БД)</h2>
+          <span id="logsCount" class="meta-pill">0</span>
+        </div>
+        <div id="logsList" class="logs-list"></div>
+      </section>
+    </main>
+
+    <!-- Bottom App Navigation -->
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button class="nav-btn active" data-tab="tabGuide" type="button">
+        <span class="nav-icon">◎</span>
+        <span data-i18n="navGuide">Гид</span>
+      </button>
+      <button class="nav-btn" data-tab="tabEconomics" type="button">
+        <span class="nav-icon">◈</span>
+        <span data-i18n="navEcon">Экономика</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
